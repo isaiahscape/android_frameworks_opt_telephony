@@ -3871,9 +3871,9 @@ public class ImsPhoneCallTracker extends CallTracker implements ImsPullCall {
                     sendCallStartFailedDisconnect(imsCall, reasonInfo);
                 }
             } else if (reasonInfo.getCode() == ImsReasonInfo.CODE_LOCAL_CALL_CS_RETRY_REQUIRED
-                    && mForegroundCall.getState() == ImsPhoneCall.State.ALERTING) {
+                    && mForegroundCall.getState().isDialing()) {
                 if (DBG) log("onCallStartFailed: Initiated call by silent redial"
-                        + " under ALERTING state.");
+                        + " under " + mForegroundCall.getState() + " state.");
                 ImsPhoneConnection conn = findConnection(imsCall);
                 if (conn != null) {
                     mForegroundCall.detach(conn);
@@ -3883,6 +3883,10 @@ public class ImsPhoneCallTracker extends CallTracker implements ImsPullCall {
                 updatePhoneState();
                 mPhone.initiateSilentRedial(reasonInfo.getExtraCode() ==
                         ImsReasonInfo.EXTRA_CODE_CALL_RETRY_EMERGENCY, eccCategory);
+            } else if (findConnection(imsCall) != null) {
+                // onCallInitiating and onCallProgressing reset mPendingMO, so a call that fails
+                // after either of them would otherwise stay in the dialing state forever.
+                sendCallStartFailedDisconnect(imsCall, reasonInfo);
             }
         }
 
